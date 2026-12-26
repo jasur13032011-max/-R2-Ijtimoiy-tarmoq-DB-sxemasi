@@ -1,0 +1,1 @@
+# -R2-Ijtimoiy-tarmoq-DB-sxemasi
