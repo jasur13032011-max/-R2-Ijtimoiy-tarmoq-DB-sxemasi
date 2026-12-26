@@ -1,3 +1,4 @@
+[ijtimoiy_tarmoq_er_diagrammasi_va_arxitekturasi.md](https://github.com/user-attachments/files/36862722/ijtimoiy_tarmoq_er_diagrammasi_va_arxitekturasi.md)
 # -R2-Ijtimoiy-tarmoq-DB-sxemasi
 [Uploading ijtimoiy_tarmoq_db_sxemasi.sql…]()
 -- ============================================================================
@@ -354,3 +355,79 @@ FROM foydalanuvchilar f
 LEFT JOIN obunalar o ON o.obuna_bolingan_id = f.id
 WHERE o.obunachi_id IS NULL
 ORDER BY f.id;
+[Uploading ijtimoiy_tarmoq_er_diagrammasi_va_arxitekturasi.md…]()
+# Ijtimoiy tarmoq ma'lumotlar bazasi ER diagrammasi
+
+Ushbu hujjat Instagram/Twitter tipidagi ijtimoiy tarmoq sxemasining Entity-Relationship (ER) modelini va munosabatlar arxitekturasini aks ettiradi.
+
+## Mermaid ER Diagramma
+
+```mermaid
+erDiagram
+    foydalanuvchilar {
+        bigint id PK
+        varchar username UK
+        varchar email UK
+        timestamptz yaratilgan_vaqt
+    }
+
+    profillar {
+        bigint foydalanuvchi_id PK, FK
+        varchar toliq_ism
+        text bio
+        varchar avatar_url
+        varchar shahar
+    }
+
+    postlar {
+        bigint id PK
+        bigint muallif_id FK
+        text matn
+        varchar media_url
+        bigint layklar_soni
+        timestamptz yaratilgan_vaqt
+    }
+
+    izohlar {
+        bigint id PK
+        bigint post_id FK
+        bigint muallif_id FK
+        bigint ota_izoh_id FK
+        text matn
+        timestamptz yaratilgan_vaqt
+    }
+
+    layklar {
+        bigint foydalanuvchi_id PK, FK
+        bigint post_id PK, FK
+        timestamptz yaratilgan_vaqt
+    }
+
+    obunalar {
+        bigint obunachi_id PK, FK
+        bigint obuna_bolingan_id PK, FK
+        timestamptz yaratilgan_vaqt
+    }
+
+    foydalanuvchilar ||--o| profillar : "ixtiyoriy profil (1:1)"
+    foydalanuvchilar ||--o{ postlar : "joylaydi (1:N)"
+    foydalanuvchilar ||--o{ izohlar : "yozadi (1:N)"
+    postlar ||--o{ izohlar : "izohlanadi (1:N)"
+    izohlar ||--o{ izohlar : "javob izoh (self 1:N)"
+    foydalanuvchilar ||--o{ layklar : "layk bosadi (1:N)"
+    postlar ||--o{ layklar : "layk oladi (1:N)"
+    foydalanuvchilar ||--o{ obunalar : "obunachi (obunachi_id)"
+    foydalanuvchilar ||--o{ obunalar : "obuna bo'lingan (obuna_bolingan_id)"
+```
+
+## Asosiy dizayn qarorlari
+
+1. **1:1 munosabat (`foydalanuvchilar` ↔ `profillar`):** `profillar.foydalanuvchi_id` ham `PRIMARY KEY`, ham `FOREIGN KEY` sifatida belgilangan. Foydalanuvchi ro'yxatdan o'tganda profil to'ldirmasligi mumkin (`0..1`), lekin bitta foydalanuvchida ikkita profil bo'lishi imkonsiz.
+2. **Self-referential N:N (`obunalar`):** Foydalanuvchilarning bir-biriga obuna bo'lishi `(obunachi_id, obuna_bolingan_id)` kompozit birlamchi kaliti bilan modellashtirilgan. `CHECK (obunachi_id <> obuna_bolingan_id)` cheklovi foydalanuvchining o'ziga o'zi obuna bo'lishini bazaning o'zida taqiqlaydi.
+3. **Self-referential 1:N (`izohlar.ota_izoh_id`):** Asosiy izohlarda `ota_izoh_id = NULL`, izohga yozilgan javoblarda esa ota izohning `id` qiymati saqlanadi.
+4. **Denormalizatsiya va izchillik (`postlar.layklar_soni`):** Lenta so'rovlarini tezlashtirish uchun `layklar_soni` ustuni qo'shilgan va `layklar` jadvalidagi `AFTER INSERT OR DELETE` triggeri orqali o'sha tranzaksiyada avtomatik yangilanadi.
+5. Ikkala fayl ham tayyorlandi:
+
+ijtimoiy_tarmoq.sql — PostgreSQL da to'g'ridan-to'g'ri ishga tushiriladigan 6 ta jadval, CHECK va ON DELETE cheklovlari, indekslar, layklar_soni triggeri, test ma'lumotlar to'plami, kesh tekshiruv so'rovi va 6 ta hisobot.
+
+ijtimoiy_tarmoq_erd.md — Crow's-foot notatsiyasidagi Mermaid erDiagram va asosiy arxitektura qarorlari sharhi.
